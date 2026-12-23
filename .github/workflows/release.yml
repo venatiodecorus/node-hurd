@@ -1,0 +1,126 @@
+name: Release
+
+# Build the GNU/Hurd binary tarball (dist/node-v<version>-hurd-x64.tar.gz) and
+# publish it as a GitHub release. The toolchain is the hurdkit cross toolchain
+# (venatiodecorus/hurdkit fork, which carries the fixes this port was built
+# against); results are cached by hurdkit commit so reruns are incremental.
+#
+# Trigger manually (Actions tab -> Release -> Run workflow) or by pushing a
+# tag like v26.15.1-hurd.1.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create (e.g. v26.15.1-hurd.1)"
+        required: true
+        default: "v26.15.1-hurd.1"
+      prerelease:
+        description: "Mark as prerelease"
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v*-hurd.*"
+
+permissions:
+  contents: write
+
+env:
+  HURDKIT: ${{ github.workspace }}/hurdkit
+  VIRTIO_DIR: ${{ github.workspace }}/virtio
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out node-hurd
+        uses: actions/checkout@v4
+
+      - name: Check out hurdkit (fork with the toolchain fixes)
+        uses: actions/checkout@v4
+        with:
+          repository: venatiodecorus/hurdkit
+          path: hurdkit
+
+      - name: Record hurdkit commit
+        id: hurdkit
+        run: echo "sha=$(git -C "$HURDKIT" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            patchelf bc meson ninja-build pkg-config \
+            flex bison autopoint texinfo rsync xz-utils \
+            gcc g++ make python3 file ca-certificates git
+
+      - name: Cache cross toolchain prefix
+        uses: actions/cache@v4
+        with:
+          path: ~/opt/x86_64-gnu
+          key: hurdkit-toolchain-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
+          restore-keys: |
+            hurdkit-toolchain-${{ steps.hurdkit.outputs.sha }}-
+            hurdkit-toolchain-
+
+      - name: Cache hurdkit 3p checkouts
+        uses: actions/cache@v4
+        with:
+          path: hurdkit/3p
+          key: hurdkit-3p-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
+          restore-keys: |
+            hurdkit-3p-${{ steps.hurdkit.outputs.sha }}-
+            hurdkit-3p-
+
+      - name: Cache Node build tree
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: node-build-${{ hashFiles('patches/*.patch', 'Makefile', 'scripts/configure-node.sh', 'scripts/env.sh') }}-${{ steps.hurdkit.outputs.sha }}
+          restore-keys: |
+            node-build-${{ hashFiles('patches/*.patch', 'Makefile') }}-
+            node-build-
+
+      - name: Build cross toolchain (skips stages already in the cache)
+        run: make -j"$(nproc)" toolchain
+
+      - name: Fetch, patch, configure and build Node
+        run: |
+          make fetch
+          make patch
+          make configure
+          make -j"$(nproc)" node
+
+      - name: Smoke-check the binary (host-side only; it targets GNU/Hurd)
+        run: |
+          file build/v26.15.1/out/Release/node
+          ~/opt/x86_64-gnu/bin/x86_64-gnu-readelf -d build/v26.15.1/out/Release/node | grep NEEDED
+
+      - name: Assemble dist tarball
+        run: make dist
+
+      - name: Verify tarball layout and checksum
+        run: |
+          tar tzf dist/node-v26.15.1-hurd-x64.tar.gz | grep -E '^[^/]+/(bin/node|bin/npm|bin/npx|lib/node_modules/npm/bin/npm-cli\.js|include/node/node\.h|include/node/node_api\.h|LICENSE|CHANGELOG\.md)$'
+          cd dist && sha256sum node-v26.15.1-hurd-x64.tar.gz > SHASUMS256.txt && cat SHASUMS256.txt
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Node.js v26.15.1 for GNU/Hurd (x86_64)
+          prerelease: ${{ inputs.prerelease || false }}
+          body: |
+            Binary release of Node.js v26.15.1 ported to GNU/Hurd (x86_64),
+            cross-built with the hurdkit toolchain.
+
+            - Install: extract the tarball to `/usr/local` (`tar xzf node-v26.15.1-hurd-x64.tar.gz -C /usr/local --strip-components=1`)
+            - Contains `bin/node`, `bin/npm`, `bin/npx`, npm modules, and the
+              `include/node` headers for native addons (V8-API, Node-API, node-gyp verified)
+            - `process.platform` reports `linux` by design (see README)
+            - SHA-256 sums in `SHASUMS256.txt`
+          files: |
+            dist/node-v26.15.1-hurd-x64.tar.gz
+            dist/SHASUMS256.txt
