@@ -1,5 +1,5 @@
 diff --git a/deps/uv/src/unix/core.c b/deps/uv/src/unix/core.c
-index 73027cbc..cfdc8f37 100644
+index 73027cbc52a..cfdc8f370ec 100644
 --- a/deps/uv/src/unix/core.c
 +++ b/deps/uv/src/unix/core.c
 @@ -273,7 +273,11 @@ void uv__make_close_pending(uv_handle_t* handle) {

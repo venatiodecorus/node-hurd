@@ -1,5 +1,5 @@
 diff --git a/deps/uv/uv.gyp b/deps/uv/uv.gyp
-index 760a3cdb..9b29b576 100644
+index 760a3cdb001..9b29b57636c 100644
 --- a/deps/uv/uv.gyp
 +++ b/deps/uv/uv.gyp
 @@ -1,5 +1,6 @@

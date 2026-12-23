@@ -1,5 +1,5 @@
 diff --git a/deps/v8/src/trap-handler/handler-inside-posix.h b/deps/v8/src/trap-handler/handler-inside-posix.h
-index 745e92d5..33cfe87b 100644
+index 745e92d501d..33cfe87bd71 100644
 --- a/deps/v8/src/trap-handler/handler-inside-posix.h
 +++ b/deps/v8/src/trap-handler/handler-inside-posix.h
 @@ -13,7 +13,7 @@ namespace v8 {

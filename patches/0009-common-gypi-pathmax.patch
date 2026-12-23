@@ -1,5 +1,5 @@
 diff --git a/common.gypi b/common.gypi
-index 87281135..e19ddfb1 100644
+index 87281135b6c..e19ddfb178c 100644
 --- a/common.gypi
 +++ b/common.gypi
 @@ -599,6 +599,11 @@

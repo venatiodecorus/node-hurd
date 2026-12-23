@@ -1,5 +1,5 @@
 diff --git a/deps/v8/third_party/abseil-cpp/absl/base/config.h b/deps/v8/third_party/abseil-cpp/absl/base/config.h
-index 39d60e38..a8091330 100644
+index 39d60e388a5..a80913309e7 100644
 --- a/deps/v8/third_party/abseil-cpp/absl/base/config.h
 +++ b/deps/v8/third_party/abseil-cpp/absl/base/config.h
 @@ -235,7 +235,7 @@ static_assert(ABSL_INTERNAL_INLINE_NAMESPACE_STR[0] != 'h' ||
@@ -52,7 +52,7 @@ index 39d60e38..a8091330 100644
  #endif
  
 diff --git a/deps/v8/third_party/abseil-cpp/absl/debugging/symbolize_elf.inc b/deps/v8/third_party/abseil-cpp/absl/debugging/symbolize_elf.inc
-index 0317bbc3..0092fdd3 100644
+index 0317bbc316a..0092fdd3035 100644
 --- a/deps/v8/third_party/abseil-cpp/absl/debugging/symbolize_elf.inc
 +++ b/deps/v8/third_party/abseil-cpp/absl/debugging/symbolize_elf.inc
 @@ -468,6 +468,11 @@ Symbolizer::~Symbolizer() {

@@ -1,5 +1,5 @@
 diff --git a/deps/uv/include/uv.h b/deps/uv/include/uv.h
-index da063455..ce60de94 100644
+index da06345557b..ce60de94832 100644
 --- a/deps/uv/include/uv.h
 +++ b/deps/uv/include/uv.h
 @@ -130,6 +130,7 @@ struct uv__queue {
@@ -11,7 +11,7 @@ index da063455..ce60de94 100644
    XX(EPERM, "operation not permitted")                                        \
    XX(EPIPE, "broken pipe")                                                    \
 diff --git a/deps/uv/include/uv/errno.h b/deps/uv/include/uv/errno.h
-index ac00778c..ef6b282f 100644
+index ac00778cfc5..ef6b282ff40 100644
 --- a/deps/uv/include/uv/errno.h
 +++ b/deps/uv/include/uv/errno.h
 @@ -302,6 +302,16 @@
@@ -32,7 +32,7 @@ index ac00778c..ef6b282f 100644
  # define UV__EPERM UV__ERR(EPERM)
  #else
 diff --git a/lib/internal/fs/rimraf.js b/lib/internal/fs/rimraf.js
-index fad208ae..3ffce469 100644
+index fad208aea61..3ffce469639 100644
 --- a/lib/internal/fs/rimraf.js
 +++ b/lib/internal/fs/rimraf.js
 @@ -26,9 +26,12 @@ const { setTimeout } = require('timers');

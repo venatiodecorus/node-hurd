@@ -1,5 +1,5 @@
 diff --git a/deps/v8/third_party/abseil-cpp/absl/base/internal/sysinfo.cc b/deps/v8/third_party/abseil-cpp/absl/base/internal/sysinfo.cc
-index a62dd31c..d45d0d39 100644
+index a62dd31c22e..d45d0d39b87 100644
 --- a/deps/v8/third_party/abseil-cpp/absl/base/internal/sysinfo.cc
 +++ b/deps/v8/third_party/abseil-cpp/absl/base/internal/sysinfo.cc
 @@ -238,7 +238,10 @@ static bool ReadLongFromFile(const char *file, long *value) {

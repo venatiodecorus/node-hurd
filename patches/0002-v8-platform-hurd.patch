@@ -1,6 +1,6 @@
 diff --git a/deps/v8/src/base/platform/platform-hurd.cc b/deps/v8/src/base/platform/platform-hurd.cc
 new file mode 100644
-index 00000000..3da8d430
+index 00000000000..3da8d430e1c
 --- /dev/null
 +++ b/deps/v8/src/base/platform/platform-hurd.cc
 @@ -0,0 +1,43 @@
@@ -48,7 +48,7 @@ index 00000000..3da8d430
 +}  // namespace base
 +}  // namespace v8
 diff --git a/tools/v8_gypfiles/v8.gyp b/tools/v8_gypfiles/v8.gyp
-index 824e0b31..064430f6 100644
+index 824e0b31e40..064430f6800 100644
 --- a/tools/v8_gypfiles/v8.gyp
 +++ b/tools/v8_gypfiles/v8.gyp
 @@ -3,6 +3,7 @@

@@ -1,5 +1,5 @@
 diff --git a/deps/cares/cares.gyp b/deps/cares/cares.gyp
-index fee055c0..091816d8 100644
+index fee055c079f..091816d8f24 100644
 --- a/deps/cares/cares.gyp
 +++ b/deps/cares/cares.gyp
 @@ -1,5 +1,6 @@
@@ -26,7 +26,7 @@ index fee055c0..091816d8 100644
          }],
 diff --git a/deps/cares/config/hurd/ares_config.h b/deps/cares/config/hurd/ares_config.h
 new file mode 100644
-index 00000000..6dc4d349
+index 00000000000..6dc4d3493a0
 --- /dev/null
 +++ b/deps/cares/config/hurd/ares_config.h
 @@ -0,0 +1,576 @@

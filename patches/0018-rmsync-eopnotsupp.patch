@@ -1,5 +1,5 @@
 diff --git a/src/node_file.cc b/src/node_file.cc
-index bb223621..f570360b 100644
+index bb223621fa9..f570360bb93 100644
 --- a/src/node_file.cc
 +++ b/src/node_file.cc
 @@ -1879,6 +1879,10 @@ static void RmSync(const FunctionCallbackInfo<Value>& args) {
