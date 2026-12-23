@@ -1,0 +1,17 @@
+diff --git a/deps/v8/src/codegen/x64/assembler-x64.h b/deps/v8/src/codegen/x64/assembler-x64.h
+index 6eb85ddc..e8da3c21 100644
+--- a/deps/v8/src/codegen/x64/assembler-x64.h
++++ b/deps/v8/src/codegen/x64/assembler-x64.h
+@@ -53,6 +53,12 @@
+ #include "src/codegen/x64/sse-instr.h"
+ #include "src/objects/smi.h"
+ 
++// GNU/Hurd's <bits/errno.h> defines the old BSD errno alias ED ("is a directory"),
++// which collides with the opcode token ED pasted by the SSE instruction lists above.
++#ifdef ED
++#undef ED
++#endif
++
+ #if defined(V8_OS_WIN_X64)
+ #include "src/diagnostics/unwinding-info-win64.h"
+ #endif

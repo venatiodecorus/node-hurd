@@ -1,0 +1,69 @@
+diff --git a/deps/v8/third_party/abseil-cpp/absl/base/config.h b/deps/v8/third_party/abseil-cpp/absl/base/config.h
+index 39d60e38..a8091330 100644
+--- a/deps/v8/third_party/abseil-cpp/absl/base/config.h
++++ b/deps/v8/third_party/abseil-cpp/absl/base/config.h
+@@ -235,7 +235,7 @@ static_assert(ABSL_INTERNAL_INLINE_NAMESPACE_STR[0] != 'h' ||
+ // compiled against libstdc++ with _GLIBCXX_HAVE_TLS defined.
+ #ifdef ABSL_HAVE_TLS
+ #error ABSL_HAVE_TLS cannot be directly set
+-#elif (defined(__linux__)) && (defined(__clang__) || defined(_GLIBCXX_HAVE_TLS))
++#elif (defined(__linux__) || defined(__GNU__)) && (defined(__clang__) || defined(_GLIBCXX_HAVE_TLS))
+ #define ABSL_HAVE_TLS 1
+ #elif defined(__INTEL_LLVM_COMPILER)
+ #define ABSL_HAVE_TLS 1
+@@ -374,7 +374,8 @@ static_assert(ABSL_INTERNAL_INLINE_NAMESPACE_STR[0] != 'h' ||
+ // POSIX.1-2001.
+ #ifdef ABSL_HAVE_MMAP
+ #error ABSL_HAVE_MMAP cannot be directly set
+-#elif defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__) || \
++#elif defined(__linux__) || defined(__GNU__) || defined(__APPLE__) || \
++    defined(__FreeBSD__) ||                                               \
+     defined(_AIX) || defined(__ros__) || defined(__asmjs__) ||            \
+     defined(__EMSCRIPTEN__) || defined(__Fuchsia__) || defined(__sun) ||  \
+     defined(__myriad2__) || defined(__HAIKU__) || defined(__OpenBSD__) || \
+@@ -390,7 +391,8 @@ static_assert(ABSL_INTERNAL_INLINE_NAMESPACE_STR[0] != 'h' ||
+ // functions as defined in POSIX.1-2001.
+ #ifdef ABSL_HAVE_PTHREAD_GETSCHEDPARAM
+ #error ABSL_HAVE_PTHREAD_GETSCHEDPARAM cannot be directly set
+-#elif defined(__linux__) || defined(__APPLE__) || defined(__FreeBSD__) || \
++#elif defined(__linux__) || defined(__GNU__) || defined(__APPLE__) || \
++    defined(__FreeBSD__) ||                                               \
+     defined(_AIX) || defined(__ros__) || defined(__OpenBSD__) ||          \
+     defined(__NetBSD__) || defined(__VXWORKS__)
+ #define ABSL_HAVE_PTHREAD_GETSCHEDPARAM 1
+@@ -411,8 +413,8 @@ static_assert(ABSL_INTERNAL_INLINE_NAMESPACE_STR[0] != 'h' ||
+ // POSIX.1-2001.
+ #ifdef ABSL_HAVE_SCHED_YIELD
+ #error ABSL_HAVE_SCHED_YIELD cannot be directly set
+-#elif defined(__linux__) || defined(__ros__) || defined(__native_client__) || \
+-    defined(__VXWORKS__)
++#elif defined(__linux__) || defined(__GNU__) || defined(__ros__) || \
++    defined(__native_client__) || defined(__VXWORKS__)
+ #define ABSL_HAVE_SCHED_YIELD 1
+ #endif
+ 
+@@ -427,7 +429,7 @@ static_assert(ABSL_INTERNAL_INLINE_NAMESPACE_STR[0] != 'h' ||
+ // platforms.
+ #ifdef ABSL_HAVE_SEMAPHORE_H
+ #error ABSL_HAVE_SEMAPHORE_H cannot be directly set
+-#elif defined(__linux__) || defined(__ros__) || defined(__VXWORKS__)
++#elif defined(__linux__) || defined(__GNU__) || defined(__ros__) || defined(__VXWORKS__)
+ #define ABSL_HAVE_SEMAPHORE_H 1
+ #endif
+ 
+diff --git a/deps/v8/third_party/abseil-cpp/absl/debugging/symbolize_elf.inc b/deps/v8/third_party/abseil-cpp/absl/debugging/symbolize_elf.inc
+index 0317bbc3..0092fdd3 100644
+--- a/deps/v8/third_party/abseil-cpp/absl/debugging/symbolize_elf.inc
++++ b/deps/v8/third_party/abseil-cpp/absl/debugging/symbolize_elf.inc
+@@ -468,6 +468,11 @@ Symbolizer::~Symbolizer() {
+ // Read up to "count" bytes from file descriptor "fd" into the buffer
+ // starting at "buf" while handling short reads and EINTR.  On
+ // success, return the number of bytes read.  Otherwise, return -1.
++// GNU/Hurd's glibc does not define SSIZE_MAX in <limits.h>.
++#ifndef SSIZE_MAX
++#define SSIZE_MAX ((ssize_t)(((size_t)-1) >> 1))
++#endif
++
+ static ssize_t ReadPersistent(int fd, void *buf, size_t count) {
+   SAFE_ASSERT(fd >= 0);
+   SAFE_ASSERT(count <= SSIZE_MAX);

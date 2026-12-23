@@ -1,0 +1,40 @@
+#!/bin/bash
+# Which Linux-isms that Node/V8/libuv reference exist in the Hurd headers, and with what values?
+cd /tmp && rm -rf consts && mkdir consts && cd consts
+HEADERS="sys/mman.h sys/socket.h netinet/in.h netinet/tcp.h netinet/ip.h fcntl.h signal.h unistd.h sys/resource.h pthread.h limits.h sys/stat.h time.h ucontext.h sched.h sys/wait.h sys/uio.h sys/ioctl.h net/if.h ifaddrs.h termios.h sys/un.h sys/utsname.h sys/select.h poll.h sys/cdefs.h stdio.h stdlib.h string.h errno.h sys/syscall.h dirent.h glob.h spawn.h utime.h semaphore.h execinfo.h malloc.h syslog.h paths.h utmp.h sys/times.h grp.h pwd.h libgen.h search.h langinfo.h iconv.h sys/sendfile.h sys/epoll.h sys/inotify.h sys/timerfd.h sys/eventfd.h sys/signalfd.h sys/prctl.h linux/mman.h linux/prctl.h sys/pidfd.h sys/membar.h sys/statx.h sys/xattr.h sys/shm.h sys/ipc.h sys/mount.h crypt.h shadow.h aio.h libaio.h liburing.h sys/fanotify.h sys/auxv.h sys/random.h getrandom.h"
+echo "### header presence"
+: > hdr.h
+printf '#define _GNU_SOURCE\n' >> hdr.h
+MISSING_H=""
+for h in $HEADERS; do
+  printf '#define _GNU_SOURCE\n#include <%s>\n' "$h" > h.c
+  if gcc -fsyntax-only h.c 2>/dev/null; then echo "#include <$h>" >> hdr.h; else MISSING_H="$MISSING_H $h"; fi
+done
+echo "  present: $(wc -l < hdr.h) headers; absent:$MISSING_H"
+echo "### constants"
+NAMES="PROT_READ PROT_WRITE PROT_EXEC MAP_SHARED MAP_PRIVATE MAP_FIXED MAP_ANONYMOUS MAP_NORESERVE MAP_STACK MAP_POPULATE MAP_FIXED_NOREPLACE MAP_32BIT MAP_EXCL MAP_HASSEMAPHORE MAP_COPY MADV_NORMAL MADV_DONTNEED MADV_FREE MADV_RANDOM MADV_DONTFORK MADV_HUGEPAGE MS_ASYNC MS_SYNC MS_INVALIDATE MCL_CURRENT MCL_FUTURE POSIX_MADV_DONTNEED
+SOCK_CLOEXEC SOCK_NONBLOCK SOCK_STREAM SOCK_DGRAM SOCK_SEQPACKET SO_REUSEPORT SO_REUSEADDR SO_KEEPALIVE SO_BINDTODEVICE SO_PRIORITY SO_DOMAIN SO_OOBINLINE SO_LINGER SO_RCVBUF SO_ERROR
+TCP_NODELAY TCP_KEEPIDLE TCP_KEEPINTVL TCP_KEEPCNT TCP_CORK TCP_SYNCNT TCP_FASTOPEN TCP_NOTSENT_LOWAT TCP_MAXSEG TCP_INFO TCP_QUICKACK TCP_DEFER_ACCEPT TCP_LINGER2 TCP_USER_TIMEOUT TCP_WINDOW_CLAMP
+IP_TOS IP_TTL IP_RECVTOS IP_PKTINFO IP_MTU_DISCOVER IP_RECVERR IP_MULTICAST_ALL IP_ADD_SOURCE_MEMBERSHIP IPV6_V6ONLY IPV6_TCLASS IPV6_RECVPKTINFO IPV6_UNICAST_HOPS MCAST_JOIN_SOURCE_GROUP MSG_NOSIGNAL MSG_CMSG_CLOEXEC AF_INET6 AF_UNIX SHUT_RDWR
+F_DUPFD_CLOEXEC F_SETLK F_SETLKW F_GETLK F_GETFD F_FULLFSYNC O_CLOEXEC O_TMPFILE O_NOFOLLOW O_DIRECTORY O_PATH O_NOATIME O_DIRECT O_SYNC AT_FDCWD AT_EMPTY_PATH AT_SYMLINK_NOFOLLOW AT_EACCESS AT_REMOVEDIR UTIME_NOW UTIME_OMIT
+SIGRTMIN SIGRTMAX SIGUSR1 SIGSTKFLT SA_ONSTACK SA_SIGINFO SS_ONSTACK REG_RIP REG_RSP SS_DISABLE
+SC_NPROCESSORS_ONLN SC_PHYS_PAGES SC_CLK_TCK SC_PAGESIZE SC_GETPW_R_SIZE_MAX SC_NGROUPS_MAX SC_OPEN_MAX RLIMIT_NOFILE RLIMIT_AS RLIMIT_NPROC RLIMIT_STACK RUSAGE_SELF RUSAGE_THREAD
+PTHREAD_STACK_MIN PTHREAD_MUTEX_ADAPTIVE_NP PTHREAD_PRIO_INHERIT PTHREAD_CREATE_JOINABLE PTHREAD_PROCESS_SHARED PTHREAD_MUTEX_ROBUST
+SCHED_FIFO SCHED_RR SCHED_OTHER SCHED_BATCH SCHED_IDLE SCHED_RESET_ON_FORK CLOCK_MONOTONIC CLOCK_REALTIME CLOCK_BOOTTIME CLOCK_MONOTONIC_RAW CLOCK_PROCESS_CPUTIME_ID CLOCK_THREAD_CPUTIME_ID TIMER_ABSTIME
+EPOLLIN EPOLLET EPOLL_CLOEXEC IN_CLOEXEC TFD_CLOEXEC EFD_CLOEXEC SFD_CLOEXEC MFD_CLOEXEC PR_SET_NAME PR_SET_VMA PR_SET_PDEATHSIG PKEY_DISABLE_WRITE __NR_gettid __NR_membarrier __NR_getrandom SYS_gettid SYS_membarrier SYS_getrandom
+STATX_BASIC_STATS UIO_MAXIOV PATH_MAX MAXPATHLEN NAME_MAX GLOB_PERIOD GLOB_BRACE GLOB_TILDE POSIX_SPAWN_SETSIGMASK POSIX_SPAWN_USEVFORK AI_ADDRCONFIG AI_V4MAPPED AI_NUMERICSERV EAI_BADFLAGS NI_MAXHOST
+IFF_UP IFF_LOOPBACK IFF_MULTICAST SIOCGIFCONF SIOCGIFADDR SIOCGIFFLAGS SIOCGIFINDEX SIOCGIFNAME IFNAMSIZ ST_MANDLOCK ST_SYNCHRONOUS ST_RDONLY ENOTSUP EOPNOTSUPP ENODATA EWOULDBLOCK EPROTO ENOPROTOOPT MSG_WAITALL
+_POSIX_THREAD_PROCESS_SHARED _POSIX_THREAD_PRIORITY_SCHEDULING _POSIX_SPAWN _POSIX_CHOWN_RESTRICTED _POSIX_NO_TRUNC _POSIX_SYNCHRONIZED_IO _POSIX_ASYNCHRONOUS_IO _XOPEN_UNIX __GLIBC__ _FILE_OFFSET_BITS CPU_SET_SIZE"
+: > val.c; echo '#include "hdr.h"' >> val.c; echo 'int main(void){' >> val.c
+for n in $NAMES; do
+  printf '#include "hdr.h"\nlong long x = (long long)(%s);\n' "$n" > t.c
+  if gcc -fsyntax-only t.c 2>/dev/null; then
+    printf 'printf("  %%-38s = %%lld (0x%%llx)\\n", "%s", (long long)(%s), (long long)(%s));\n' "$n" "$n" "$n" >> val.c
+  else
+    echo "  MISSING $n"
+  fi
+done
+echo 'return 0;}' >> val.c
+echo "### defined values"
+gcc -O0 -o val val.c 2>&1 | grep -E "error" | head -5
+./val

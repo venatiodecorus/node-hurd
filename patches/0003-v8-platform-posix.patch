@@ -1,0 +1,37 @@
+diff --git a/deps/v8/src/base/platform/platform-posix.cc b/deps/v8/src/base/platform/platform-posix.cc
+index 93639103..201e7f87 100644
+--- a/deps/v8/src/base/platform/platform-posix.cc
++++ b/deps/v8/src/base/platform/platform-posix.cc
+@@ -669,6 +669,9 @@ bool OS::DiscardSystemPages(void* address, size_t size) {
+   }
+ #else
+   int ret = madvise(address, size, MADV_DONTNEED);
++  if (ret != 0 && errno == ENOSYS) {
++    return true;  // GNU/Hurd: madvise() is an ENOSYS stub so far.
++  }
+ #endif
+   // madvise with MADV_DONTNEED only fails on illegal parameters. That's a bug
+   // in the caller.
+@@ -1235,6 +1238,12 @@ class Thread::PlatformData {
+   Mutex thread_creation_mutex_;
+ };
+ 
++// GNU/Hurd's glibc does not define PTHREAD_STACK_MIN; 16 KiB is the Mach
++// minimum usable stack size on x86_64.
++#ifndef PTHREAD_STACK_MIN
++#define PTHREAD_STACK_MIN (16 * 1024)
++#endif
++
+ Thread::Thread(const Options& options)
+     : data_(new PlatformData),
+       stack_size_(options.stack_size()),
+@@ -1256,6 +1265,9 @@ static void SetThreadName(const char* name) {
+ #elif V8_OS_NETBSD
+   static_assert(Thread::kMaxThreadNameLength <= PTHREAD_MAX_NAMELEN_NP);
+   pthread_setname_np(pthread_self(), "%s", name);
++#elif V8_OS_HURD
++  // Hurd's glibc has pthread_setname_np; thread naming is best-effort.
++  pthread_setname_np(pthread_self(), name);
+ #elif V8_OS_DARWIN
+   // pthread_setname_np is only available in 10.6 or later, so test
+   // for it at runtime.

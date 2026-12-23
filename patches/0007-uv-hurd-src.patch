@@ -1,0 +1,133 @@
+diff --git a/deps/uv/src/unix/hurd.c b/deps/uv/src/unix/hurd.c
+index 99f4f2ae..326d2332 100644
+--- a/deps/uv/src/unix/hurd.c
++++ b/deps/uv/src/unix/hurd.c
+@@ -32,6 +32,8 @@
+ 
+ #include <inttypes.h>
+ #include <stddef.h>
++#include <stdio.h>
++#include <stdlib.h>
+ #include <unistd.h>
+ #include <string.h>
+ #include <limits.h>
+@@ -131,6 +133,55 @@ void uv_loadavg(double avg[3]) {
+ }
+ 
+ 
++/* Hurd's host_basic_info gives the CPU count but no model; the Linux-compatible
++ * procfs serves x86-style "model name" / "cpu MHz" lines. Missing entries stay
++ * zeroed, which callers already tolerate. */
++static void uv__cpu_info_from_procfs(uv_cpu_info_t* cpu_infos, int count) {
++  char line[512];
++  char* colon;
++  char* value;
++  char* newline;
++  FILE* fp;
++  int idx = -1;
++  int i;
++
++  fp = fopen("/proc/cpuinfo", "r");
++  if (fp == NULL)
++    return;
++
++  while (idx < count && fgets(line, sizeof(line), fp) != NULL) {
++    colon = strchr(line, ':');
++    if (colon == NULL)
++      continue;
++    value = colon + 1;
++    *colon = '\0';
++    while (*value == ' ' || *value == '\t')
++      value++;
++    newline = strchr(value, '\n');
++    if (newline != NULL)
++      *newline = '\0';
++
++    if (strncmp(line, "processor", 9) == 0) {
++      idx++;
++      continue;
++    }
++    if (idx < 0)
++      continue;
++    if (strncmp(line, "model name", 10) == 0) {
++      uv__free((char*) cpu_infos[idx].model);  /* model is const char*; cast for free() */
++      cpu_infos[idx].model = uv__strdup(value);
++    } else if (strncmp(line, "cpu MHz", 7) == 0) {
++      cpu_infos[idx].speed = atoi(value);
++    }
++  }
++  fclose(fp);
++
++  for (i = 0; i < count; i++) {
++    if (cpu_infos[i].model == NULL)
++      cpu_infos[i].model = uv__strdup("");
++  }
++}
++
+ int uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
+   kern_return_t err;
+   host_basic_info_data_t hbi;
+@@ -153,6 +204,7 @@ int uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
+   }
+ 
+   *count = hbi.avail_cpus;
++  uv__cpu_info_from_procfs(*cpu_infos, *count);
+ 
+   return 0;
+   
+diff --git a/deps/uv/src/unix/tcp.c b/deps/uv/src/unix/tcp.c
+index aa81c16d..7d91107e 100644
+--- a/deps/uv/src/unix/tcp.c
++++ b/deps/uv/src/unix/tcp.c
+@@ -465,6 +465,25 @@ int uv__tcp_nodelay(int fd, int on) {
+ #else
+ #define UV_KEEPALIVE_FACTOR(x)
+ #endif
++#if defined(__GNU__)
++/* pfinet on GNU/Hurd rejects TCP_KEEPIDLE/INTVL/CNT with ENOPROTOOPT. TCP
++ * keep-alive still works with system defaults, so treat those options as
++ * best-effort instead of failing the call (undici enables keep-alive for
++ * fetch() by default). */
++#define UV_TCP_KEEPALIVE_SETSOCKOPT(fd, opt, val)                       \
++  do {                                                                  \
++    if (setsockopt((fd), IPPROTO_TCP, (opt), &(val), sizeof(val)) &&    \
++        errno != ENOPROTOOPT)                                           \
++      return UV__ERR(errno);                                            \
++  } while (0)
++#else
++#define UV_TCP_KEEPALIVE_SETSOCKOPT(fd, opt, val)                       \
++  do {                                                                  \
++    if (setsockopt((fd), IPPROTO_TCP, (opt), &(val), sizeof(val)))      \
++      return UV__ERR(errno);                                            \
++  } while (0)
++#endif
++
+ int uv__tcp_keepalive(int fd,
+                       int on,
+                       unsigned int idle,
+@@ -546,8 +565,7 @@ int uv__tcp_keepalive(int fd,
+ 
+   UV_KEEPALIVE_FACTOR(idle);
+ #ifdef TCP_KEEPIDLE
+-  if (setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle)))
+-    return UV__ERR(errno);
++  UV_TCP_KEEPALIVE_SETSOCKOPT(fd, TCP_KEEPIDLE, idle);
+ #elif defined(TCP_KEEPALIVE)
+   /* Darwin/macOS uses TCP_KEEPALIVE in place of TCP_KEEPIDLE. */
+   if (setsockopt(fd, IPPROTO_TCP, TCP_KEEPALIVE, &idle, sizeof(idle)))
+@@ -556,13 +574,11 @@ int uv__tcp_keepalive(int fd,
+ 
+ #ifdef TCP_KEEPINTVL
+   UV_KEEPALIVE_FACTOR(intvl);
+-  if (setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &intvl, sizeof(intvl)))
+-    return UV__ERR(errno);
++  UV_TCP_KEEPALIVE_SETSOCKOPT(fd, TCP_KEEPINTVL, intvl);
+ #endif
+ 
+ #ifdef TCP_KEEPCNT
+-  if (setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &cnt, sizeof(cnt)))
+-    return UV__ERR(errno);
++  UV_TCP_KEEPALIVE_SETSOCKOPT(fd, TCP_KEEPCNT, cnt);
+ #endif
+ 
+ #endif  /* !defined(__sun) */

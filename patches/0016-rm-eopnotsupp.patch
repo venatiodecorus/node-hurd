@@ -1,0 +1,52 @@
+diff --git a/deps/uv/include/uv.h b/deps/uv/include/uv.h
+index da063455..ce60de94 100644
+--- a/deps/uv/include/uv.h
++++ b/deps/uv/include/uv.h
+@@ -130,6 +130,7 @@ struct uv__queue {
+   XX(ENOTEMPTY, "directory not empty")                                        \
+   XX(ENOTSOCK, "socket operation on non-socket")                              \
+   XX(ENOTSUP, "operation not supported on socket")                            \
++  XX(EOPNOTSUPP, "operation not supported") /* GNU/Hurd splits it from ENOTSUP */ \
+   XX(EOVERFLOW, "value too large for defined data type")                      \
+   XX(EPERM, "operation not permitted")                                        \
+   XX(EPIPE, "broken pipe")                                                    \
+diff --git a/deps/uv/include/uv/errno.h b/deps/uv/include/uv/errno.h
+index ac00778c..ef6b282f 100644
+--- a/deps/uv/include/uv/errno.h
++++ b/deps/uv/include/uv/errno.h
+@@ -302,6 +302,16 @@
+ # define UV__ENOTSUP (-4049)
+ #endif
+ 
++/* GNU/Hurd defines EOPNOTSUPP separately from ENOTSUP (Linux aliases them);
++   rmdir on a busy non-empty directory reports EOPNOTSUPP there.  Where the
++   two alias, use an unreachable unique value so generated switches keep
++   distinct cases. */
++#if defined(EOPNOTSUPP) && defined(ENOTSUP) && EOPNOTSUPP != ENOTSUP
++# define UV__EOPNOTSUPP UV__ERR(EOPNOTSUPP)
++#else
++# define UV__EOPNOTSUPP (-9999) /* unreachable; keeps switch cases distinct */
++#endif
++
+ #if defined(EPERM) && !defined(_WIN32)
+ # define UV__EPERM UV__ERR(EPERM)
+ #else
+diff --git a/lib/internal/fs/rimraf.js b/lib/internal/fs/rimraf.js
+index fad208ae..3ffce469 100644
+--- a/lib/internal/fs/rimraf.js
++++ b/lib/internal/fs/rimraf.js
+@@ -26,9 +26,12 @@ const { setTimeout } = require('timers');
+ const { isWindows } = require('internal/util');
+ const notEmptyErrorCodes = isWindows ?
+   new SafeSet(['ENOTEMPTY', 'EEXIST']) :
+-  new SafeSet(['ENOTEMPTY', 'EEXIST', 'EPERM']);
++  // GNU/Hurd's rmdir reports a busy non-empty directory as EOPNOTSUPP
++  // (not ENOTEMPTY); treat it like ENOTEMPTY so rm() recurses and retries.
++  // On Linux rmdir never returns these codes, so the extra set is inert there.
++  new SafeSet(['ENOTEMPTY', 'EEXIST', 'EPERM', 'EOPNOTSUPP', 'ENOTSUP']);
+ const retryErrorCodes = new SafeSet(
+-  ['EBUSY', 'EMFILE', 'ENFILE', 'ENOTEMPTY', 'EPERM']);
++  ['EBUSY', 'EMFILE', 'ENFILE', 'ENOTEMPTY', 'EPERM', 'EOPNOTSUPP', 'ENOTSUP']);
+ const epermHandler = isWindows ? fixWinEPERM : _rmdir;
+ const readdirEncoding = 'buffer';
+ const separator = Buffer.from(sep);

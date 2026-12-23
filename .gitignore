@@ -1,0 +1,26 @@
+# Node.js source tree (fetched + patched by `make fetch`/`make patch`) and cross build
+/build/
+
+# Distribution tarball (`make dist`)
+/dist/
+
+# Guest disk images / VM scratch copies
+*.qcow2
+
+# Local test evidence (suite TAPs, soak logs, forensics): kept on disk, never committed
+/results/
+
+# Native-addon build outputs (tests/addons/*/build from node-gyp, compiled .node files)
+*.node
+tests/addons/*/build/
+
+# Python bytecode from the tooling
+__pycache__/
+
+# Local opencode configuration (machine-specific skill paths)
+/opencode.jsonc
+
+# Editor/OS noise
+.DS_Store
+*.swp
+*~

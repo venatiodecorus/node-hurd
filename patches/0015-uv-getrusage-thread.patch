@@ -1,0 +1,37 @@
+diff --git a/deps/uv/src/unix/core.c b/deps/uv/src/unix/core.c
+index 73027cbc..cfdc8f37 100644
+--- a/deps/uv/src/unix/core.c
++++ b/deps/uv/src/unix/core.c
+@@ -273,7 +273,11 @@ void uv__make_close_pending(uv_handle_t* handle) {
+ }
+ 
+ int uv__getiovmax(void) {
+-#if defined(IOV_MAX)
++#if defined(__GNU__) && !defined(IOV_MAX)
++  /* GNU/Hurd has no IOV_MAX and sysconf(_SC_IOV_MAX) returns -1; the
++   * fallback below would clamp every readv/writev to a single iovec. */
++  return _POSIX_UIO_MAXIOV;
++#elif defined(IOV_MAX)
+   return IOV_MAX;
+ #elif defined(_SC_IOV_MAX) && !defined(__QNX__)
+   static _Atomic int iovmax_cached = -1;
+@@ -1175,6 +1179,19 @@ int uv_getrusage_thread(uv_rusage_t* rusage) {
+   return uv__getrusage(RUSAGE_LWP, rusage);
+ #elif defined(RUSAGE_THREAD)
+   return uv__getrusage(RUSAGE_THREAD, rusage);
++#elif defined(__GNU__)
++  /* Hurd's getrusage has no RUSAGE_THREAD, but clock_gettime
++     CLOCK_THREAD_CPUTIME_ID (thread_info) reports the calling thread's
++     CPU time. Only user time is available; system time stays zero. */
++  {
++    struct timespec ts;
++    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts))
++      return UV__ERR(errno);
++    memset(rusage, 0, sizeof(*rusage));
++    rusage->ru_utime.tv_sec = ts.tv_sec;
++    rusage->ru_utime.tv_usec = ts.tv_nsec / 1000;
++    return 0;
++  }
+ #endif  /* defined(__APPLE__) */
+   return UV_ENOTSUP;
+ }

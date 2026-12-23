@@ -1,0 +1,84 @@
+diff --git a/deps/openssl/config/bn_conf_asm.h b/deps/openssl/config/bn_conf_asm.h
+index 80f61eac..745c95b7 100644
+--- a/deps/openssl/config/bn_conf_asm.h
++++ b/deps/openssl/config/bn_conf_asm.h
+@@ -9,6 +9,9 @@
+ # include "./archs/linux-x32/asm/include/crypto/bn_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__x86_64__)
+ # include "./archs/linux-x86_64/asm/include/crypto/bn_conf.h"
++/* GNU/Hurd x86_64: no OS macro matches, so give it the linux-x86_64 config */
++#elif defined(__GNU__) && defined(__x86_64__)
++# include "./archs/linux-x86_64/asm/include/crypto/bn_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__arm__)
+ # include "./archs/linux-armv4/asm/include/crypto/bn_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__aarch64__)
+diff --git a/deps/openssl/config/bn_conf_no-asm.h b/deps/openssl/config/bn_conf_no-asm.h
+index fcb60c5b..021badaa 100644
+--- a/deps/openssl/config/bn_conf_no-asm.h
++++ b/deps/openssl/config/bn_conf_no-asm.h
+@@ -9,6 +9,9 @@
+ # include "./archs/linux-x32/no-asm/include/crypto/bn_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__x86_64__)
+ # include "./archs/linux-x86_64/no-asm/include/crypto/bn_conf.h"
++/* GNU/Hurd x86_64: no OS macro matches, so give it the linux-x86_64 config */
++#elif defined(__GNU__) && defined(__x86_64__)
++# include "./archs/linux-x86_64/no-asm/include/crypto/bn_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__arm__)
+ # include "./archs/linux-armv4/no-asm/include/crypto/bn_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__aarch64__)
+diff --git a/deps/openssl/config/configuration_asm.h b/deps/openssl/config/configuration_asm.h
+index 28a086bb..ee2056cd 100644
+--- a/deps/openssl/config/configuration_asm.h
++++ b/deps/openssl/config/configuration_asm.h
+@@ -9,6 +9,9 @@
+ # include "./archs/linux-x32/asm/include/openssl/configuration.h"
+ #elif defined(OPENSSL_LINUX) && defined(__x86_64__)
+ # include "./archs/linux-x86_64/asm/include/openssl/configuration.h"
++/* GNU/Hurd x86_64: no OS macro matches, so give it the linux-x86_64 config */
++#elif defined(__GNU__) && defined(__x86_64__)
++# include "./archs/linux-x86_64/asm/include/openssl/configuration.h"
+ #elif defined(OPENSSL_LINUX) && defined(__arm__)
+ # include "./archs/linux-armv4/asm/include/openssl/configuration.h"
+ #elif defined(OPENSSL_LINUX) && defined(__aarch64__)
+diff --git a/deps/openssl/config/configuration_no-asm.h b/deps/openssl/config/configuration_no-asm.h
+index 1f49de72..d61bee7e 100644
+--- a/deps/openssl/config/configuration_no-asm.h
++++ b/deps/openssl/config/configuration_no-asm.h
+@@ -9,6 +9,9 @@
+ # include "./archs/linux-x32/no-asm/include/openssl/configuration.h"
+ #elif defined(OPENSSL_LINUX) && defined(__x86_64__)
+ # include "./archs/linux-x86_64/no-asm/include/openssl/configuration.h"
++/* GNU/Hurd x86_64: no OS macro matches, so give it the linux-x86_64 config */
++#elif defined(__GNU__) && defined(__x86_64__)
++# include "./archs/linux-x86_64/no-asm/include/openssl/configuration.h"
+ #elif defined(OPENSSL_LINUX) && defined(__arm__)
+ # include "./archs/linux-armv4/no-asm/include/openssl/configuration.h"
+ #elif defined(OPENSSL_LINUX) && defined(__aarch64__)
+diff --git a/deps/openssl/config/dso_conf_asm.h b/deps/openssl/config/dso_conf_asm.h
+index efe5d74d..d23cf5d8 100644
+--- a/deps/openssl/config/dso_conf_asm.h
++++ b/deps/openssl/config/dso_conf_asm.h
+@@ -9,6 +9,9 @@
+ # include "./archs/linux-x32/asm/include/crypto/dso_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__x86_64__)
+ # include "./archs/linux-x86_64/asm/include/crypto/dso_conf.h"
++/* GNU/Hurd x86_64: no OS macro matches, so give it the linux-x86_64 config */
++#elif defined(__GNU__) && defined(__x86_64__)
++# include "./archs/linux-x86_64/asm/include/crypto/dso_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__arm__)
+ # include "./archs/linux-armv4/asm/include/crypto/dso_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__aarch64__)
+diff --git a/deps/openssl/config/dso_conf_no-asm.h b/deps/openssl/config/dso_conf_no-asm.h
+index edead61b..44c9f0bc 100644
+--- a/deps/openssl/config/dso_conf_no-asm.h
++++ b/deps/openssl/config/dso_conf_no-asm.h
+@@ -9,6 +9,9 @@
+ # include "./archs/linux-x32/no-asm/include/crypto/dso_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__x86_64__)
+ # include "./archs/linux-x86_64/no-asm/include/crypto/dso_conf.h"
++/* GNU/Hurd x86_64: no OS macro matches, so give it the linux-x86_64 config */
++#elif defined(__GNU__) && defined(__x86_64__)
++# include "./archs/linux-x86_64/no-asm/include/crypto/dso_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__arm__)
+ # include "./archs/linux-armv4/no-asm/include/crypto/dso_conf.h"
+ #elif defined(OPENSSL_LINUX) && defined(__aarch64__)

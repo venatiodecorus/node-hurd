@@ -1,0 +1,81 @@
+diff --git a/deps/v8/src/base/platform/platform-hurd.cc b/deps/v8/src/base/platform/platform-hurd.cc
+new file mode 100644
+index 00000000..3da8d430
+--- /dev/null
++++ b/deps/v8/src/base/platform/platform-hurd.cc
+@@ -0,0 +1,43 @@
++// Copyright 2026 the V8 project authors. All rights reserved.
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// GNU/Hurd implementation of the OS hooks that platform-linux.cc provides on
++// Linux. The Hurd's procfs has no /proc/self/maps yet, so the map-walking
++// hooks return empty results.
++
++#include "src/base/platform/platform-posix-time.h"
++#include "src/base/platform/platform-posix.h"
++#include "src/base/platform/platform.h"
++
++#include <optional>
++#include <vector>
++
++namespace v8 {
++namespace base {
++
++TimezoneCache* OS::CreateTimezoneCache() {
++  return new PosixDefaultTimezoneCache();
++}
++
++void OS::SignalCodeMovingGC() {
++  // Support for ll_prof.py: needs /proc/self/maps, unavailable on Hurd.
++}
++
++void OS::AdjustSchedulingParams() {}
++
++std::vector<OS::SharedLibraryAddress> OS::GetSharedLibraryAddresses() {
++  // /proc/self/maps is not available on the Hurd yet.
++  return {};
++}
++
++std::optional<OS::MemoryRange> OS::GetFirstFreeMemoryRangeWithin(
++    OS::Address boundary_start, OS::Address boundary_end, size_t minimum_size,
++    size_t alignment) {
++  // No view of existing mappings without /proc/self/maps; callers fall back
++  // to their own placement strategy.
++  return std::nullopt;
++}
++
++}  // namespace base
++}  // namespace v8
+diff --git a/tools/v8_gypfiles/v8.gyp b/tools/v8_gypfiles/v8.gyp
+index 824e0b31..064430f6 100644
+--- a/tools/v8_gypfiles/v8.gyp
++++ b/tools/v8_gypfiles/v8.gyp
+@@ -3,6 +3,7 @@
+ # found in the LICENSE file.
+ {
+   'variables': {
++    'target_hurd%': 0,
+     'V8_ROOT': '../../deps/v8',
+     'v8_code': 1,
+     'v8_random_seed%': 314159265,
+@@ -1536,6 +1537,19 @@
+             '<(V8_ROOT)/src/base/debug/stack_trace_posix.cc',
+             '<(V8_ROOT)/src/base/platform/platform-linux.cc',
+           ],
++          # GNU/Hurd target: platform-linux.cc wants /proc/self/maps and
++          # sys/prctl.h; platform-hurd.cc provides the OS:: hooks instead.
++          # Host tools still run on Linux and keep the Linux file.
++          'target_conditions': [
++            ['_toolset=="target" and target_hurd==1', {
++              'sources!': [
++                '<(V8_ROOT)/src/base/platform/platform-linux.cc',
++              ],
++              'sources': [
++                '<(V8_ROOT)/src/base/platform/platform-hurd.cc',
++              ],
++            }],
++          ],
+           'link_settings': {
+             'libraries': [
+               '-ldl',

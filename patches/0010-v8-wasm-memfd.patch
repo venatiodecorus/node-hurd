@@ -1,0 +1,40 @@
+diff --git a/deps/v8/src/wasm/wasm-objects.cc b/deps/v8/src/wasm/wasm-objects.cc
+index 4ccfbebb..6218d1c9 100644
+--- a/deps/v8/src/wasm/wasm-objects.cc
++++ b/deps/v8/src/wasm/wasm-objects.cc
+@@ -4,7 +4,7 @@
+ 
+ #include "src/wasm/wasm-objects.h"
+ 
+-#if V8_TARGET_OS_LINUX
++#if V8_TARGET_OS_LINUX && !V8_OS_HURD
+ #include <sys/mman.h>
+ #include <sys/stat.h>
+ // `sys/mman.h defines `MAP_TYPE`, but `MAP_TYPE` also gets defined within V8.
+@@ -1285,7 +1285,7 @@ DirectHandle<JSArrayBuffer> WasmMemoryObject::ChangeArrayBufferResizability(
+ 
+ MaybeDirectHandle<WasmMemoryMapDescriptor>
+ WasmMemoryMapDescriptor::NewFromAnonymous(Isolate* isolate, size_t length) {
+-#if V8_TARGET_OS_LINUX
++#if V8_TARGET_OS_LINUX && !V8_OS_HURD
+   CHECK(v8_flags.experimental_wasm_memory_control);
+   DirectHandle<JSFunction> descriptor_ctor(
+       isolate->native_context()->wasm_memory_map_descriptor_constructor(),
+@@ -1327,7 +1327,7 @@ WasmMemoryMapDescriptor::NewFromFileDescriptor(Isolate* isolate,
+ 
+ size_t WasmMemoryMapDescriptor::MapDescriptor(
+     DirectHandle<WasmMemoryObject> memory, size_t offset) {
+-#if V8_TARGET_OS_LINUX
++#if V8_TARGET_OS_LINUX && !V8_OS_HURD
+   CHECK(v8_flags.experimental_wasm_memory_control);
+   std::shared_ptr<BackingStore> backing_store = memory->backing_store();
+   if (backing_store->is_shared()) {
+@@ -1373,7 +1373,7 @@ size_t WasmMemoryMapDescriptor::MapDescriptor(
+ }
+ 
+ bool WasmMemoryMapDescriptor::UnmapDescriptor() {
+-#if V8_TARGET_OS_LINUX
++#if V8_TARGET_OS_LINUX && !V8_OS_HURD
+   CHECK(v8_flags.experimental_wasm_memory_control);
+   DisallowGarbageCollection no_gc;
+ 

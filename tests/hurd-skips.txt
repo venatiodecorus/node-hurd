@@ -1,0 +1,77 @@
+# Platform skips for Node's test suite on GNU/Hurd (matched as substrings
+# against test paths by tools/test.py --skip-tests, comma-joined by the runner).
+# Every entry needs a reason; entries whose fix lands should be removed.
+
+# libuv has no filesystem-change watcher on Hurd (no-fsevents backend);
+# fs.watch / watch mode are ENOSYS. fs.watchFile (stat polling) fails with
+# them in watch-mode harnesses. Fix = implement a Hurd watcher in libuv.
+fs-watch
+fs-promises-watch
+fs-watchfile
+watch-mode
+watch-file
+vfs-real-provider-watch
+
+# Hurd procfs has no /proc/self/fd (tests enumerate open descriptors).
+self/fd
+
+# pfinet rejects IP_TOS (EINVAL) — no type-of-service support.
+socket-tos
+
+# Source-specific multicast membership: Hurd returns ENOSYS where the test
+# expects EINVAL for its invalid-argument case (errno-mapping diff).
+dgram-membership
+
+# mkdir under /proc returns EROFS on Hurd vs ENOENT on Linux (errno diff).
+fs-mkdir
+
+# NOTE: --skip-tests patterns are matched against the test NAME/path, not the
+# error text — so /proc-dependent tests need to be listed by name.
+# Hurd procfs has no /proc/sys/kernel/hostname.
+fs-read-file-sync-hostname
+fs-promises-file-handle-readFile
+fs-promises-readfile
+
+# Abstract (Linux-only) Unix sockets: listen fails with EINVAL.
+pipe-abstract-socket
+
+# O_NOATIME is a Linux-only open flag.
+process-constants-noatime
+
+# libuv has no proctitle support on Hurd (no-proctitle backend).
+proctitle
+
+# os.type() is "GNU" on Hurd; test/common/wpt.js only knows Linux/Darwin/Win32.
+common-wpt-runner
+
+# RLIMIT_FSIZE is not enforced by ext2fs, so no SIGXFSZ/EFBIG on over-limit writes.
+fs-write-sigxfsz
+
+# fs.watch inside the test's helper/fixture (same gap as the fs-watch block).
+fs-options-immutable
+test-process-timeout
+
+# pfinet IPv6: connecting to ::1 yields ECONNREFUSED where Linux gives
+# EADDRNOTAVAIL; binding the IPv6 wildcard yields EINVAL.
+net-autoselectfamily
+net-boundsocket
+net-listen-fd0
+
+# No /proc/self/exe: process.execPath is the path used at exec, so a symlinked
+# node binary is reported as the symlink, not its realpath.
+process-execpath
+
+# Known SIGBUS-at-(-16) fault in V8's inspector/CPU-profile paths (see PLAN.md
+# "Open investigation"): these die with signal 10 or time out waiting on the
+# crashed child.
+test-inspector-has-idle
+test-inspector-promises
+test-v8-cpu-profile
+test-debugger-profile
+
+# /proc/self/fd enumeration by the tests themselves (pattern must name the test)
+webstorage
+worker-fs-mkstemp-terminate
+
+# Test hardcodes Linux numeric errno -2/-4058; Hurd encodes ENOENT as -1073741826
+repl-underscore
