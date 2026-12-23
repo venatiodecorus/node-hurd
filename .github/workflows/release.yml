@@ -101,6 +101,12 @@ jobs:
         # declares __device_open. Running the gnumach stage explicitly guarantees the
         # shadow headers exist and are current before the full toolchain build.
         run: |
+          # A restored 3p cache can leave empty skeleton dirs (no .git) that
+          # fetch-3p refuses to overwrite; prune them so clones can proceed.
+          for d in "$HURDKIT"/3p/*/; do
+            [ -d "$d/.git" ] || { echo "pruning non-git 3p skeleton: $d"; rm -rf "$d"; }
+          done
+          make -C "$HURDKIT" fetch-3p
           make -C "$HURDKIT/toolchain" gnumach
           echo "--- shadow device.h declarations (diagnostic):"
           grep -nE "kern_return_t (device_open|device_intr_alloc_msi|__device_open) ?\(" \
