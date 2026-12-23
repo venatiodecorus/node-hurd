@@ -157,6 +157,13 @@ jobs:
           make -C "$HURDKIT/toolchain" gcc2 libtrivfs
           make -C "$HURDKIT/build/hurd/libirqhelp"
           make -C "$HURDKIT/build/hurd/libirqhelp" install
+          # hurd/cons.h and hurd/machdev.h are never installed by any stage but
+          # virtio-gpu-console includes them (fresh-prefix gap, PLAN.md App. D).
+          cp "$HURDKIT/3p/hurd/libcons/cons.h" "$HOME/opt/x86_64-gnu/include/hurd/"
+          cp "$HURDKIT/3p/hurd/libmachdev/machdev.h" \
+             "$HURDKIT/3p/hurd/libmachdev/machdev-device_emul.h" \
+             "$HURDKIT/3p/hurd/libmachdev/machdev-dev_hdr.h" \
+             "$HOME/opt/x86_64-gnu/include/hurd/"
           make toolchain
 
       - name: Fetch, patch, configure and build Node
