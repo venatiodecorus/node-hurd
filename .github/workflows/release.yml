@@ -63,10 +63,10 @@ jobs:
           path: ~/opt/x86_64-gnu
           # v2: the v1 cache was saved by the first (parallel-make) run, whose
           # raced stages may have installed inconsistent headers.
-          key: hurdkit-toolchain-v2-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
+          key: hurdkit-toolchain-v3-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
           restore-keys: |
-            hurdkit-toolchain-v2-${{ steps.hurdkit.outputs.sha }}-
-            hurdkit-toolchain-v2-
+            hurdkit-toolchain-v3-${{ steps.hurdkit.outputs.sha }}-
+            hurdkit-toolchain-v3-
 
       - name: Cache hurdkit 3p checkouts
         uses: actions/cache@v4
@@ -81,10 +81,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: hurdkit/build/msi-prefix
-          key: hurdkit-msi-v2-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
+          key: hurdkit-msi-v3-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
           restore-keys: |
-            hurdkit-msi-v2-${{ steps.hurdkit.outputs.sha }}-
-            hurdkit-msi-v2-
+            hurdkit-msi-v3-${{ steps.hurdkit.outputs.sha }}-
+            hurdkit-msi-v3-
 
       - name: Cache Node build tree
         uses: actions/cache@v4
@@ -107,11 +107,21 @@ jobs:
             [ -d "$d/.git" ] || { echo "pruning non-git 3p skeleton: $d"; rm -rf "$d"; }
           done
           make -C "$HURDKIT" fetch-3p
+          # Force regeneration: delete any stale shadow MIG headers so the
+          # gnumach stage recreates them from the shadow defs, then verify the
+          # plain prototypes libirqhelp needs are really there.
+          rm -f "$HURDKIT/build/msi-prefix/include/device/device.h" \
+                "$HURDKIT/build/msi-prefix/include/device/device_request.h"
           make -C "$HURDKIT/toolchain" gnumach
           echo "--- shadow device.h declarations (diagnostic):"
           grep -nE "kern_return_t (device_open|device_intr_alloc_msi|__device_open) ?\(" \
-            "$HURDKIT/build/msi-prefix/include/device/device.h" | head -5 || \
-            echo "WARNING: shadow device.h missing expected prototypes"
+            "$HURDKIT/build/msi-prefix/include/device/device.h" | head -5 || true
+          grep -q "kern_return_t device_open" \
+            "$HURDKIT/build/msi-prefix/include/device/device.h" || {
+            echo "ERROR: shadow device.h lacks plain device_open prototype; first 40 lines:"
+            head -40 "$HURDKIT/build/msi-prefix/include/device/device.h"
+            exit 1
+          }
 
       - name: Build cross toolchain (skips stages already in the cache)
         # NOTE: serial on purpose. The hurdkit toolchain target list has stages
