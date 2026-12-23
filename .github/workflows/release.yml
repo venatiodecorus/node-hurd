@@ -153,6 +153,7 @@ jobs:
         # the default INTx virtio link searches the shared prefix (-lirqhelp)
         # and fails on a fresh prefix (hurdkit bug, see PLAN.md Appendix D).
         run: |
+          export PATH="$HOME/opt/x86_64-gnu/bin:$PATH"
           make -C "$HURDKIT/toolchain" gcc2 libtrivfs
           make -C "$HURDKIT/build/hurd/libirqhelp"
           make -C "$HURDKIT/build/hurd/libirqhelp" install
