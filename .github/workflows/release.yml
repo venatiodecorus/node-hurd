@@ -159,7 +159,17 @@ jobs:
         # without declared dependencies (libpciaccess copies hurd/pci.h from the
         # prefix, assuming the hurd stage already installed it); parallel make
         # races them. Stages still parallelize internally.
-        run: make toolchain
+        #
+        # libtrivfs first: it leaves a configured hurd build tree we reuse below.
+        # Then install a plain (non-MSI-X) libirqhelp into the SHARED prefix:
+        # the libirqhelp stage installs only into the MSI shadow prefix, but the
+        # default INTx virtio link searches the shared prefix (-lirqhelp) and
+        # fails on a fresh prefix (hurdkit bug, see PLAN.md Appendix D).
+        run: |
+          make -C "$HURDKIT/toolchain" libtrivfs
+          make -C "$HURDKIT/build/hurd/libirqhelp"
+          make -C "$HURDKIT/build/hurd/libirqhelp" install
+          make toolchain
 
       - name: Fetch, patch, configure and build Node
         run: |
