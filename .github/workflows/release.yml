@@ -57,16 +57,9 @@ jobs:
             build-essential libgmp-dev libmpfr-dev libmpc-dev libisl-dev zlib1g-dev \
             python3 file ca-certificates git
 
-      - name: Cache cross toolchain prefix
-        uses: actions/cache@v4
-        with:
-          path: ~/opt/x86_64-gnu
-          # v2: the v1 cache was saved by the first (parallel-make) run, whose
-          # raced stages may have installed inconsistent headers.
-          key: hurdkit-toolchain-v4-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
-          restore-keys: |
-            hurdkit-toolchain-v4-${{ steps.hurdkit.outputs.sha }}-
-            hurdkit-toolchain-v4-
+      # NOTE: no prefix cache. Restoring a built prefix mixes badly with the
+      # hurdkit stage gates (a restored gcc2 + rebuilt glibc fails hurd's
+      # configure test-link). A cold toolchain build fits the job timeout.
 
       - name: Cache hurdkit 3p checkouts
         uses: actions/cache@v4
@@ -76,15 +69,6 @@ jobs:
           restore-keys: |
             hurdkit-3p-${{ steps.hurdkit.outputs.sha }}-
             hurdkit-3p-
-
-      - name: Cache MSI shadow prefix (generated MIG headers live here)
-        uses: actions/cache@v4
-        with:
-          path: hurdkit/build/msi-prefix
-          key: hurdkit-msi-v4-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
-          restore-keys: |
-            hurdkit-msi-v4-${{ steps.hurdkit.outputs.sha }}-
-            hurdkit-msi-v4-
 
       - name: Cache Node build tree
         uses: actions/cache@v4
