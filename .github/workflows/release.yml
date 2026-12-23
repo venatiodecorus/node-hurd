@@ -119,12 +119,31 @@ jobs:
               cp "$HURDKIT/3p/gnumach/include/$f" "$HOME/opt/x86_64-gnu/include/$f"
             fi
           done
-          # Force regeneration: delete any stale shadow MIG headers so the
-          # gnumach stage recreates them from the shadow defs, then verify the
-          # plain prototypes libirqhelp needs are really there.
+          # The cross gcc searches $PREFIX/x86_64-gnu/include (its tooldir), not
+          # $PREFIX/include; fresh prefixes lack the tooldir symlinks that local
+          # builds have, which makes mig fail to find <mach/std_types.defs>.
+          # Create them, then force regeneration of the shadow MIG headers.
+          TD="$HOME/opt/x86_64-gnu/x86_64-gnu"
+          mkdir -p "$TD"
+          [ -e "$TD/include" ] || ln -s "$HOME/opt/x86_64-gnu/include" "$TD/include"
+          [ -e "$TD/lib" ] || ln -s "$HOME/opt/x86_64-gnu/lib" "$TD/lib"
           rm -f "$HURDKIT/build/msi-prefix/include/device/device.h" \
                 "$HURDKIT/build/msi-prefix/include/device/device_request.h"
           make -C "$HURDKIT/toolchain" gnumach
+          # Belt and braces: regenerate explicitly with -isystem include paths so
+          # resolution does not depend on the gcc tooldir layout at all.
+          MSI="$HURDKIT/build/msi-prefix"
+          if ! grep -q "kern_return_t device_open" "$MSI/include/device/device.h" 2>/dev/null; then
+            echo "regenerating shadow MIG headers with explicit -isystem paths"
+            PATH="$HOME/opt/x86_64-gnu/bin:$PATH" "$HOME/opt/x86_64-gnu/bin/mig" \
+              -isystem "$HOME/opt/x86_64-gnu/include" -isystem "$MSI/include" \
+              -header "$MSI/include/device/device.h" -user /dev/null -server /dev/null \
+              "$MSI/include/device/device.defs"
+            PATH="$HOME/opt/x86_64-gnu/bin:$PATH" "$HOME/opt/x86_64-gnu/bin/mig" \
+              -isystem "$HOME/opt/x86_64-gnu/include" -isystem "$MSI/include" \
+              -header "$MSI/include/device/device_request.h" -user /dev/null -server /dev/null \
+              "$MSI/include/device/device_request.defs"
+          fi
           echo "--- shadow device.h declarations (diagnostic):"
           grep -nE "kern_return_t (device_open|device_intr_alloc_msi|__device_open) ?\(" \
             "$HURDKIT/build/msi-prefix/include/device/device.h" | head -5 || true
