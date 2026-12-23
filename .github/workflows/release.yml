@@ -84,7 +84,11 @@ jobs:
             node-build-
 
       - name: Build cross toolchain (skips stages already in the cache)
-        run: make -j"$(nproc)" toolchain
+        # NOTE: serial on purpose. The hurdkit toolchain target list has stages
+        # without declared dependencies (libpciaccess copies hurd/pci.h from the
+        # prefix, assuming the hurd stage already installed it); parallel make
+        # races them. Stages still parallelize internally.
+        run: make toolchain
 
       - name: Fetch, patch, configure and build Node
         run: |
