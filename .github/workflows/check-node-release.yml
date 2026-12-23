@@ -1,0 +1,86 @@
+name: Check for new Node.js release
+
+# Weekly: compare the version tracked in the Makefile against nodejs.org/dist.
+# - New patch/minor release on the same major line: open (or update) a PR that
+#   bumps NODE_VERSION. Patches usually re-apply cleanly on patch releases.
+# - New major/LTS line: open an issue instead (that is a port milestone).
+#
+# The actual patch refresh is scripts/refresh-patches.sh, run where a full
+# clone of venatiodecorus/node lives (see the script header).
+
+on:
+  schedule:
+    - cron: "17 6 * * 3"   # Wednesdays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine versions
+        id: ver
+        env:
+          TRACKED_MAJOR_HINT: "26"
+        run: |
+          cur=$(sed -n "s/^NODE_VERSION ?= //p" Makefile)
+          data=$(curl -fsSL https://nodejs.org/dist/index.json)
+          export cur
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os, urllib.request
+          cur = os.environ["cur"].lstrip("v")
+          major = cur.split(".")[0]
+          data = json.load(urllib.request.urlopen("https://nodejs.org/dist/index.json", timeout=30))
+          same_major = next(e["version"].lstrip("v") for e in data
+                            if e["version"].lstrip("v").split(".")[0] == major)
+          overall = data[0]["version"].lstrip("v")
+          print(f"cur={cur}")
+          print(f"same_major={same_major}")
+          print(f"overall={overall}")
+          EOF
+          echo "tracked major line: $cur; latest same-major: see above; overall latest: see above"
+
+      - name: Bump branch + PR when a same-major release is available
+        if: steps.ver.outputs.same_major != steps.ver.outputs.cur
+        run: |
+          cur="${{ steps.ver.outputs.cur }}"
+          new="${{ steps.ver.outputs.same_major }}"
+          branch="update/node-$new"
+          if git ls-remote --heads origin "$branch" | grep -q .; then
+            echo "branch $branch already exists; nothing to do"
+            exit 0
+          fi
+          git checkout -b "$branch"
+          sed -i "s/^NODE_VERSION ?= .*/NODE_VERSION ?= v$new/" Makefile
+          git config user.name "node-hurd bot"
+          git config user.email "bot@users.noreply.github.com"
+          git commit -am "update: track Node.js v$new (was $cur)" \
+            -m "Automated bump from https://nodejs.org/dist/index.json.
+
+            Before merging: rebase the venatiodecorus/node hurdkit branch onto
+            v$new and refresh patches/ with scripts/refresh-patches.sh; CI on
+            this branch validates the toolchain + Node build, but suite/soak/
+            dist-test need a local VM run (M3/M4 procedure)."
+          git push -u origin "$branch"
+          gh pr create --title "update: track Node.js v$new" \
+            --body "Automated bump ($cur -> v$new). Rebase the fork's hurdkit branch onto v$new
+            and refresh patches/ before merging (scripts/refresh-patches.sh)." \
+            --base main --head "$branch"
+
+      - name: New major/LTS line available
+        if: steps.ver.outputs.overall != steps.ver.outputs.cur && steps.ver.outputs.same_major == steps.ver.outputs.cur
+        run: |
+          gh issue list --state open --search "new Node major line in:title" --json number --jq 'length' > count || echo 0 > count
+          if [ "$(cat count)" = "0" ]; then
+            gh issue create --title "new Node major line available (port milestone)" \
+              --body "Overall latest is v${{ steps.ver.outputs.overall }}; this repo tracks ${{ steps.ver.outputs.cur }}.
+              A new major/LTS line is a port milestone: new V8, new deps, re-triage." || true
+          fi
