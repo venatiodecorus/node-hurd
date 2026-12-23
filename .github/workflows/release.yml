@@ -63,10 +63,10 @@ jobs:
           path: ~/opt/x86_64-gnu
           # v2: the v1 cache was saved by the first (parallel-make) run, whose
           # raced stages may have installed inconsistent headers.
-          key: hurdkit-toolchain-v3-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
+          key: hurdkit-toolchain-v4-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
           restore-keys: |
-            hurdkit-toolchain-v3-${{ steps.hurdkit.outputs.sha }}-
-            hurdkit-toolchain-v3-
+            hurdkit-toolchain-v4-${{ steps.hurdkit.outputs.sha }}-
+            hurdkit-toolchain-v4-
 
       - name: Cache hurdkit 3p checkouts
         uses: actions/cache@v4
@@ -81,10 +81,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: hurdkit/build/msi-prefix
-          key: hurdkit-msi-v3-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
+          key: hurdkit-msi-v4-${{ steps.hurdkit.outputs.sha }}-${{ runner.os }}
           restore-keys: |
-            hurdkit-msi-v3-${{ steps.hurdkit.outputs.sha }}-
-            hurdkit-msi-v3-
+            hurdkit-msi-v4-${{ steps.hurdkit.outputs.sha }}-
+            hurdkit-msi-v4-
 
       - name: Cache Node build tree
         uses: actions/cache@v4
@@ -107,6 +107,18 @@ jobs:
             [ -d "$d/.git" ] || { echo "pruning non-git 3p skeleton: $d"; rm -rf "$d"; }
           done
           make -C "$HURDKIT" fetch-3p
+          # Install gnumach headers into the prefix + shadow first: mig resolves
+          # <mach/std_types.defs> etc. through the cross gcc's prefix include path,
+          # and a cache-restored prefix can be missing them (seen in CI: mig then
+          # silently emits an empty device.h).
+          make -C "$HURDKIT/toolchain" gnumach-headers
+          for f in mach/std_types.defs device/device_types.defs device/device.defs; do
+            if [ ! -f "$HOME/opt/x86_64-gnu/include/$f" ]; then
+              echo "WARN: prefix is missing $f; copying from 3p/gnumach source"
+              mkdir -p "$HOME/opt/x86_64-gnu/include/$(dirname "$f")"
+              cp "$HURDKIT/3p/gnumach/include/$f" "$HOME/opt/x86_64-gnu/include/$f"
+            fi
+          done
           # Force regeneration: delete any stale shadow MIG headers so the
           # gnumach stage recreates them from the shadow defs, then verify the
           # plain prototypes libirqhelp needs are really there.
