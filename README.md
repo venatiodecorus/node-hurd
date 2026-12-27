@@ -5,21 +5,27 @@ cross-compiled with the [hurdkit](https://github.com/hurdkit) `x86_64-gnu` toolc
 and tested in hurdkit VM images (stock `hurd.packages.qcow2` and the SMP
 `hurd.vm.qcow2`).
 
-**Status (2026-12-22):** milestones M1–M4 complete.
+**Status (2026-12-27):** milestones M1–M4 complete.
 
 - `node` builds, links (152 MB PIE), and runs on Hurd; `process.platform === 'linux'`
   by design (GYP `linux` flavour + `target_hurd=1`), while C/C++ sees `__GNU__`.
-- Node's own suite (`test/parallel`, chunked in-VM runs): **99.6 % pass**
-  (5070/5092 executed; see `results/m3-triage.md`).
+- Node's own suite (`test/parallel`, chunked in-VM runs): **99.8 % pass**
+  (5088/5097 executed; the remaining 9 are known Hurd gaps: six pfinet TCP
+  reset/HTTP semantics tests, SQLite WAL locking, zlib FIFO `O_NOFOLLOW`
+  handling — all three already fixed upstream and pending a VM image refresh —
+  plus `test-process-kill-pid` under shared-pgrp concurrency).
 - 60-minute mixed-load soak: **PASS** on rerun (run 1 hung its fs chain — intermittent
   ext2fs churn hang, see `results/soak-rerun-2026-12-22.md`).
 - `dist/node-v26.15.1-hurd-x64.tar.gz` installs in a fresh overlay; npm registry
   installs, native addons (V8-API, Node-API, `node-gyp`) verified
-  (recorded locally in `results/dist-test-2026-12-22.txt`).
+  (recorded locally in `results/dist-test-2026-12-27.txt`).
 - TypeScript runs at upstream parity: built-in type stripping works; full TS via
   `tsc`/`tsx` from npm works (Node 26 dropped transform mode upstream).
+- The `.2` release adds Hurd libuv proctitle and filesystem-watcher support and
+  fixes V8 CPU-sampler inspector SIGBUS crashes and a bench-runner child-exit
+  ack race.
 
-The port is **19 patches** (`patches/series`) over pristine Node — no changes to
+The port is **23 patches** (`patches/series`) over pristine Node — no changes to
 Node's own `lib/`/`src/` behaviour beyond the Hurd-specific fixes in the queue.
 Full plan, design decisions and patch table: [`PLAN.md`](PLAN.md).
 (Test evidence is kept locally under `results/`, which is git-ignored.)
@@ -66,7 +72,7 @@ instances can run at once via `VM_NAME=` (see [`AGENTS.md`](AGENTS.md)).
 | Path | What |
 |---|---|
 | `PLAN.md` | Port plan, design decisions, patch table, risks, verified Hurd facts |
-| `patches/` | The 19-patch series applied to pristine Node (`patches/series` order) |
+| `patches/` | The 23-patch series applied to pristine Node (`patches/series` order) |
 | `scripts/` | `env.sh` (cross env), `configure-node.sh`, `vm.sh` (multi-instance VM wrapper), `dist.sh`, `dist-test.sh`, `soak.sh`, `suite-chunks.sh`, `make-patches.sh` |
 | `tests/` | Smoke tests, platform probes, soak harness, native-addon fixtures, suite skip list (`hurd-skips.txt`) |
 | `results/` | Local evidence (git-ignored, not committed): baseline TAPs, triage, soak/dist-test logs, wedge forensics |
