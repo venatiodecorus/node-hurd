@@ -1,0 +1,27 @@
+diff --git a/lib/internal/bench_runner/cli.js b/lib/internal/bench_runner/cli.js
+index 5884046..79bcf6a 100644
+--- a/lib/internal/bench_runner/cli.js
++++ b/lib/internal/bench_runner/cli.js
+@@ -554,14 +554,18 @@ function sendRecord(record) {
+ function sendAck(child, id) {
+   return new Promise((resolve, reject) => {
+     if (!child.connected) {
+-      reject(new ERR_INVALID_STATE(
+-        'benchmark child disconnected before acknowledgement'));
++      // The child may exit abruptly before its last record is acknowledged.
++      resolve();
+       return;
+     }
+     child.send({ __proto__: null, id, type: kChildAckMessageType },
+                undefined, undefined, (error) => {
+-                 if (error) reject(error);
+-                 else resolve();
++                 if (error && error.code !== 'EPIPE' &&
++                     error.code !== 'ERR_IPC_CHANNEL_CLOSED') {
++                   reject(error);
++                 } else {
++                   resolve();
++                 }
+                });
+   });
+ }

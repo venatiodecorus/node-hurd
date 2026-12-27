@@ -1,0 +1,36 @@
+diff --git a/deps/uv/src/unix/hurd.c b/deps/uv/src/unix/hurd.c
+index 326d233..c687100 100644
+--- a/deps/uv/src/unix/hurd.c
++++ b/deps/uv/src/unix/hurd.c
+@@ -222,3 +222,8 @@ uint64_t uv_get_constrained_memory(void) {
+ uint64_t uv_get_available_memory(void) {
+   return uv_get_free_memory();
+ }
++
++
++void uv__set_process_title(const char* title) {
++  (void) uv__thread_setname(title);
++}
+diff --git a/deps/uv/uv.gyp b/deps/uv/uv.gyp
+index 9b29b57..07970b9 100644
+--- a/deps/uv/uv.gyp
++++ b/deps/uv/uv.gyp
+@@ -402,6 +402,18 @@
+             '_THREAD_SAFE',
+           ],
+         }],
++        [ 'OS=="linux" and target_hurd==1', {
++          'target_conditions': [
++            [ '_toolset=="target"', {
++              'sources!': [
++                'src/unix/no-proctitle.c',
++              ],
++              'sources/': [
++                ['include', '^src/unix/proctitle\\.c$'],
++              ],
++            }],
++          ],
++        }],
+         [ 'OS=="freebsd" or OS=="dragonflybsd"', {
+           'sources': [ 'src/unix/freebsd.c' ],
+         }],

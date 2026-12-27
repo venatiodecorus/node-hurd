@@ -17,3 +17,7 @@
 0017-dotenv-ordonly-and-iovmax.patch
 0018-rmsync-eopnotsupp.patch
 0019-uv-rmdir-enotempty.patch
+0020-uv-proctitle-hurd.patch
+0021-uv-hurd-fsevents.patch
+0022-v8-sampler-hurd-ucontext.patch
+0023-bench-ack-child-gone.patch

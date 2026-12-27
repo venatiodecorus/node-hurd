@@ -61,13 +61,7 @@ net-listen-fd0
 # node binary is reported as the symlink, not its realpath.
 process-execpath
 
-# Known SIGBUS-at-(-16) fault in V8's inspector/CPU-profile paths (see PLAN.md
-# "Open investigation"): these die with signal 10 or time out waiting on the
-# crashed child.
-test-inspector-has-idle
-test-inspector-promises
-test-v8-cpu-profile
-test-debugger-profile
+# (SIGBUS inspector/CPU-profile cluster fixed by patch 0022; tests unskipped.)
 
 # /proc/self/fd enumeration by the tests themselves (pattern must name the test)
 webstorage
