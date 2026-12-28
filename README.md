@@ -22,9 +22,10 @@ and tested in hurdkit VM images (stock `hurd.packages.qcow2` and the SMP
   (recorded locally in `results/dist-test-2026-12-27.txt`).
 - TypeScript runs at upstream parity: built-in type stripping works; full TS via
   `tsc`/`tsx` from npm works (Node 26 dropped transform mode upstream).
-- The `.2` release adds Hurd libuv proctitle and filesystem-watcher support and
-  fixes V8 CPU-sampler inspector SIGBUS crashes and a bench-runner child-exit
-  ack race.
+- The `.3` release adds the libuv posix-poll descriptor-order fix and reaches
+  5097/5097 (100%) on Node's `test/parallel` suite; it includes `.2`'s Hurd
+  libuv proctitle/filesystem-watcher support, V8 CPU-sampler SIGBUS fix, and
+  bench-runner child-exit ack fix.
 
 The port is **24 patches** (`patches/series`) over pristine Node — no changes to
 Node's own `lib/`/`src/` behaviour beyond the Hurd-specific fixes in the queue.
