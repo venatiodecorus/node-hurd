@@ -1,0 +1,63 @@
+diff --git a/deps/uv/src/unix/posix-poll.c b/deps/uv/src/unix/posix-poll.c
+index 5b7d75c2..e243814f 100644
+--- a/deps/uv/src/unix/posix-poll.c
++++ b/deps/uv/src/unix/posix-poll.c
+@@ -31,6 +31,7 @@
+ #include <stddef.h>
+ #include <stdint.h>
+ #include <errno.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ int uv__platform_loop_init(uv_loop_t* loop) {
+@@ -74,14 +75,6 @@ static void uv__pollfds_maybe_resize(uv_loop_t* loop) {
+   loop->poll_fds_size = n;
+ }
+ 
+-/* Primitive swap operation on poll fds array elements.  */
+-static void uv__pollfds_swap(uv_loop_t* loop, size_t l, size_t r) {
+-  struct pollfd pfd;
+-  pfd = loop->poll_fds[l];
+-  loop->poll_fds[l] = loop->poll_fds[r];
+-  loop->poll_fds[r] = pfd;
+-}
+-
+ /* Add a watcher's fd to our poll fds array with its pending events.  */
+ static void uv__pollfds_add(uv_loop_t* loop, uv__io_t* w) {
+   size_t i;
+@@ -109,23 +102,24 @@ static void uv__pollfds_del(uv_loop_t* loop, int fd) {
+   assert(!loop->poll_fds_iterating);
+   for (i = 0; i < loop->poll_fds_used;) {
+     if (loop->poll_fds[i].fd == fd) {
+-      /* swap to last position and remove */
+-      --loop->poll_fds_used;
+-      uv__pollfds_swap(loop, i, loop->poll_fds_used);
+-      loop->poll_fds[loop->poll_fds_used].fd = -1;
+-      loop->poll_fds[loop->poll_fds_used].events = 0;
+-      loop->poll_fds[loop->poll_fds_used].revents = 0;
++      /* Preserve the order in which watchers were added: events are
++       * dispatched in poll_fds order below.  Swapping the last element in
++       * would let a later watcher jump ahead of an earlier ready one.  */
++      size_t last = loop->poll_fds_used - 1;
++      if (i < last)
++        memmove(&loop->poll_fds[i], &loop->poll_fds[i + 1],
++                (last - i) * sizeof(*loop->poll_fds));
++      loop->poll_fds[last].fd = -1;
++      loop->poll_fds[last].events = 0;
++      loop->poll_fds[last].revents = 0;
++      loop->poll_fds_used = last;
+       /* This method is called with an fd of -1 to purge the invalidated fds,
+        * so we may possibly have multiples to remove.
+        */
+       if (-1 != fd)
+         return;
+     } else {
+-      /* We must only increment the loop counter when the fds do not match.
+-       * Otherwise, when we are purging an invalidated fd, the value just
+-       * swapped here from the previous end of the array will be skipped.
+-       */
+-       ++i;
++      ++i;
+     }
+   }
+ }
