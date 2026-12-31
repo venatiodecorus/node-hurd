@@ -1,0 +1,33 @@
+diff --git a/src/node.cc b/src/node.cc
+index e6a1c7d5..a7b00d42 100644
+--- a/src/node.cc
++++ b/src/node.cc
+@@ -558,7 +558,13 @@ static void PlatformInit(ProcessInitializationFlags::Flags flags) {
+ 
+       // Anything but EBADF means something is seriously wrong.  We don't
+       // have to special-case EINTR, fstat() is not interruptible.
++#ifdef __GNU__
++      // Hurd's fstat can fail with errors other than EBADF on a live fd
++      // (e.g. ESTALE on PTY fds inside subhurd overlays); leave it alone.
++      if (errno != EBADF) continue;
++#else
+       if (errno != EBADF) ABORT();
++#endif
+ 
+       // If EBADF (file descriptor doesn't exist), open /dev/null and duplicate
+       // its file descriptor to the invalid file descriptor.  Make sure *that*
+@@ -677,8 +683,14 @@ void ResetStdio() {
+ 
+     struct stat tmp;
+     if (-1 == fstat(fd, &tmp)) {
++#ifdef __GNU__
++      // Hurd's fstat can fail with errors other than EBADF on a live fd
++      // (e.g. ESTALE on PTY fds inside subhurd overlays); leave it alone.
++      continue;
++#else
+       CHECK_EQ(errno, EBADF);  // Program closed file descriptor.
+       continue;
++#endif
+     }
+ 
+     bool is_same_file =
