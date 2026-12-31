@@ -5,7 +5,7 @@ cross-compiled with the [hurdkit](https://github.com/hurdkit) `x86_64-gnu` toolc
 and tested in hurdkit VM images (stock `hurd.packages.qcow2` and the SMP
 `hurd.vm.qcow2`).
 
-**Status (2026-12-27):** milestones M1–M4 complete.
+**Status (2026-12-31):** milestones M1–M4 complete.
 
 - `node` builds, links (152 MB PIE), and runs on Hurd; `process.platform === 'linux'`
   by design (GYP `linux` flavour + `target_hurd=1`), while C/C++ sees `__GNU__`.
@@ -22,12 +22,13 @@ and tested in hurdkit VM images (stock `hurd.packages.qcow2` and the SMP
   (recorded locally in `results/dist-test-2026-12-27.txt`).
 - TypeScript runs at upstream parity: built-in type stripping works; full TS via
   `tsc`/`tsx` from npm works (Node 26 dropped transform mode upstream).
-- The `.3` release adds the libuv posix-poll descriptor-order fix and reaches
-  5097/5097 (100%) on Node's `test/parallel` suite; it includes `.2`'s Hurd
-  libuv proctitle/filesystem-watcher support, V8 CPU-sampler SIGBUS fix, and
-  bench-runner child-exit ack fix.
+- The `.4` release adds Hurd tolerance for non-EBADF `fstat` failures in Node's
+  stdio setup/cleanup (patch 0025, e.g. `ESTALE` on PTY fds in subhurd overlays);
+  it includes `.3`'s libuv posix-poll descriptor-order fix and 5097/5097 (100%)
+  result on Node's `test/parallel` suite, `.2`'s Hurd libuv proctitle/filesystem-watcher
+  support, V8 CPU-sampler SIGBUS fix, and bench-runner child-exit ack fix.
 
-The port is **24 patches** (`patches/series`) over pristine Node — no changes to
+The port is **25 patches** (`patches/series`) over pristine Node — no changes to
 Node's own `lib/`/`src/` behaviour beyond the Hurd-specific fixes in the queue.
 Full plan, design decisions and patch table: [`PLAN.md`](PLAN.md).
 (Test evidence is kept locally under `results/`, which is git-ignored.)
@@ -74,7 +75,7 @@ instances can run at once via `VM_NAME=` (see [`AGENTS.md`](AGENTS.md)).
 | Path | What |
 |---|---|
 | `PLAN.md` | Port plan, design decisions, patch table, risks, verified Hurd facts |
-| `patches/` | The 24-patch series applied to pristine Node (`patches/series` order) |
+| `patches/` | The 25-patch series applied to pristine Node (`patches/series` order) |
 | `scripts/` | `env.sh` (cross env), `configure-node.sh`, `vm.sh` (multi-instance VM wrapper), `dist.sh`, `dist-test.sh`, `soak.sh`, `suite-chunks.sh`, `make-patches.sh` |
 | `tests/` | Smoke tests, platform probes, soak harness, native-addon fixtures, suite skip list (`hurd-skips.txt`) |
 | `results/` | Local evidence (git-ignored, not committed): baseline TAPs, triage, soak/dist-test logs, wedge forensics |
